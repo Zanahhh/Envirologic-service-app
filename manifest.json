@@ -1,0 +1,19 @@
+{
+  "name": "EVO Cleaner Serviceprotokoll",
+  "short_name": "EVO Service",
+  "description": "Serviceprotokoll för EVO Cleaner robot",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#DA2F27",
+  "theme_color": "#DA2F27",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23DA2F27' rx='20'/><text y='68' x='50' text-anchor='middle' font-size='55' font-family='Arial' font-weight='bold' fill='white'>E</text></svg>",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

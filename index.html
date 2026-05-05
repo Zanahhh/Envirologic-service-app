@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="EVO Service">
+  <meta name="theme-color" content="#DA2F27">
+  <link rel="manifest" href="manifest.json">
+  <title>EVO Cleaner – Serviceprotokoll</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    :root {
+      --green: #DA2F27;
+      --green-light: #fdecea;
+      --green-mid: #f5c6c4;
+      --orange: #e07b00;
+      --red: #DA2F27;
+      --gray: #6b7280;
+      --border: #d1d5db;
+      --bg: #f9fafb;
+      --white: #ffffff;
+      --text: #111827;
+      --text-light: #6b7280;
+      --shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      min-height: 100%;
+      height: auto;
+      overflow-x: hidden;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    body {
+      font-family: 'Roboto', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 15px;
+      padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+      min-height: 100vh;
+      min-height: 100dvh;
+      height: auto;
+      overflow-x: hidden;
+      overflow-y: visible;
+      -webkit-overflow-scrolling: touch;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* HEADER */
+    .app-header {
+      background: var(--green);
+      color: white;
+      padding: 16px 16px 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+    }
+    .app-header h1 { font-size: 18px; font-weight: 700; letter-spacing: 0.3px; }
+    .app-header p { font-size: 12px; opacity: 0.85; margin-top: 2px; }
+    .progress-bar-wrap {
+      margin-top: 10px;
+      background: rgba(255,255,255,0.25);
+      border-radius: 99px;
+      height: 6px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%;
+      background: white;
+      border-radius: 99px;
+      transition: width 0.3s ease;
+      width: 0%;
+    }
+    .progress-label { font-size: 11px; opacity: 0.9; margin-top: 4px; text-align: right; }
+
+    /* MAIN */
+    .main { padding: 12px; }
+
+    /* INFO CARD */
+    .info-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+    }
+    .info-card h2 {
+      font-size: 13px; font-weight: 700; color: var(--green);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 12px;
+    }
+    .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .info-grid .full { grid-column: 1 / -1; }
+    .field label {
+      display: block; font-size: 11px; font-weight: 600; color: var(--text-light);
+      text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px;
+    }
+    .field input, .field textarea {
+      width: 100%; border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 14px; font-family: inherit; color: var(--text);
+      background: var(--bg); transition: border-color 0.15s; -webkit-appearance: none;
+    }
+    .field input:focus, .field textarea:focus {
+      outline: none; border-color: var(--green); background: white;
+    }
+    .field textarea { resize: vertical; min-height: 60px; }
+
+    /* SECTION */
+    .section { margin-bottom: 12px; }
+    .section-header {
+      display: flex; align-items: center; gap: 10px; padding: 12px 14px;
+      background: var(--green); color: white; border-radius: 10px 10px 0 0;
+      cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    .section-header h2 { font-size: 14px; font-weight: 700; flex: 1; letter-spacing: 0.3px; }
+    .section-badge {
+      background: rgba(255,255,255,0.25); border-radius: 99px;
+      padding: 2px 8px; font-size: 11px; font-weight: 600;
+    }
+    .section-toggle { font-size: 18px; line-height: 1; transition: transform 0.2s; }
+    .section.collapsed .section-toggle { transform: rotate(-90deg); }
+    .section-body {
+      background: white; border: 1px solid var(--border);
+      border-top: none; border-radius: 0 0 10px 10px; overflow: hidden;
+    }
+    .section.collapsed .section-body { display: none; }
+
+    /* CHECK ITEM */
+    .check-item { border-bottom: 1px solid var(--border); transition: background 0.15s; }
+    .check-item:last-child { border-bottom: none; }
+    .check-item.checked { background: var(--green-light); }
+    .item-main {
+      display: flex; align-items: flex-start; padding: 12px 14px;
+      gap: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    }
+    .item-num {
+      flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%;
+      background: var(--bg); border: 1.5px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: var(--text-light); margin-top: 1px;
+    }
+    .check-item.checked .item-num { background: var(--green); border-color: var(--green); color: white; }
+    .item-content { flex: 1; min-width: 0; }
+    .item-name { font-size: 14px; font-weight: 600; color: var(--text); line-height: 1.3; }
+    .item-desc { font-size: 12px; color: var(--text-light); margin-top: 3px; line-height: 1.4; }
+    .item-desc.replace { color: var(--orange); font-weight: 600; }
+    .item-checkbox {
+      flex-shrink: 0; width: 26px; height: 26px; border-radius: 7px;
+      border: 2px solid var(--border); display: flex; align-items: center;
+      justify-content: center; background: white; transition: all 0.15s; margin-top: 1px;
+    }
+    .check-item.checked .item-checkbox { background: var(--green); border-color: var(--green); }
+    .item-checkbox::after {
+      content: ''; width: 10px; height: 6px;
+      border-left: 2.5px solid white; border-bottom: 2.5px solid white;
+      transform: rotate(-45deg) translateY(-1px); opacity: 0; transition: opacity 0.15s;
+    }
+    .check-item.checked .item-checkbox::after { opacity: 1; }
+
+    /* EXTRA FIELDS */
+    .item-extras { padding: 0 14px 12px 52px; display: flex; flex-wrap: wrap; gap: 8px; }
+    .extra-field { display: flex; align-items: center; gap: 6px; }
+    .extra-field label { font-size: 12px; font-weight: 600; color: var(--text-light); white-space: nowrap; }
+    .extra-field input {
+      border: 1.5px solid var(--border); border-radius: 6px; padding: 5px 8px;
+      font-size: 13px; font-family: inherit; width: 80px; background: var(--bg); -webkit-appearance: none;
+    }
+    .extra-field input:focus { outline: none; border-color: var(--green); background: white; }
+
+    /* COMMENT */
+    .comment-toggle { padding: 0 14px 10px 52px; }
+    .comment-toggle button {
+      font-size: 12px; color: var(--green); background: none; border: none;
+      padding: 0; cursor: pointer; font-family: inherit; font-weight: 600;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .comment-area { padding: 0 14px 12px 52px; }
+    .comment-area textarea {
+      width: 100%; border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 8px 10px; font-size: 13px; font-family: inherit; color: var(--text);
+      background: var(--bg); resize: vertical; min-height: 56px; -webkit-appearance: none;
+    }
+    .comment-area textarea:focus { outline: none; border-color: var(--green); background: white; }
+
+    /* FINAL COMMENT */
+    .final-card {
+      background: white; border-radius: 12px; padding: 16px; margin-bottom: 16px;
+      box-shadow: var(--shadow); border: 1px solid var(--border);
+    }
+    .final-card h2 {
+      font-size: 13px; font-weight: 700; color: var(--text-light);
+      text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px;
+    }
+    .final-card textarea {
+      width: 100%; border: 1.5px solid var(--border); border-radius: 8px;
+      padding: 10px; font-size: 14px; font-family: inherit; min-height: 80px;
+      resize: vertical; background: var(--bg); -webkit-appearance: none;
+    }
+    .final-card textarea:focus { outline: none; border-color: var(--green); background: white; }
+
+    /* BOTTOM BUTTONS */
+    .bottom-bar {
+      position: fixed; bottom: 0; left: 0; right: 0; background: white;
+      border-top: 1px solid var(--border); padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: flex; gap: 10px; z-index: 100; box-shadow: 0 -2px 8px rgba(0,0,0,0.08);
+    }
+    .btn {
+      flex: 1; min-height: 48px; padding: 12px 10px; border-radius: 10px; font-size: 14px; font-weight: 700;
+      border: none; cursor: pointer; font-family: inherit; line-height: 1.2; text-align: center;
+      display: flex; align-items: center; justify-content: center; -webkit-appearance: none; appearance: none;
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: opacity 0.15s;
+    }
+    .btn:active { opacity: 0.75; }
+    .btn-primary { background: var(--green); color: white; }
+    .btn-secondary { background: var(--bg); color: var(--text); border: 1.5px solid var(--border); }
+    .btn-reset { background: #fee2e2; color: var(--red); }
+
+    @media (max-width: 430px) {
+      .bottom-bar { gap: 6px; padding-left: 8px; padding-right: 8px; }
+      .btn { font-size: 12px; padding-left: 6px; padding-right: 6px; }
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed; bottom: calc(86px + env(safe-area-inset-bottom, 0px)); left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1f2937; color: white; padding: 10px 20px;
+      border-radius: 99px; font-size: 13px; font-weight: 600;
+      opacity: 0; transition: all 0.3s; pointer-events: none; white-space: nowrap; z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media print { body { display: none; } }
+  </style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>EVO Cleaner – Serviceprotokoll</h1>
+  <p>Servicekit art.nr 1209210 · Serviceinstruktion E005</p>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+  <div class="progress-label" id="progressLabel">0 / 67 kontrollerade</div>
+</div>
+
+<div class="main">
+  <div class="info-card">
+    <h2>Serviceinformation</h2>
+    <div class="info-grid">
+      <div class="field full"><label>Kund</label><input type="text" id="info_kund" placeholder="Kundnamn"></div>
+      <div class="field full"><label>Utfört av</label><input type="text" id="info_utfort" placeholder="Tekniker"></div>
+      <div class="field"><label>Serienummer</label><input type="text" id="info_serie"></div>
+      <div class="field"><label>Datum</label><input type="date" id="info_datum"></div>
+      <div class="field"><label>Aktiva timmar</label><input type="text" id="info_timmar"></div>
+      <div class="field"><label>Arbetstid</label><input type="text" id="info_arbetstid"></div>
+      <div class="field"><label>Restid</label><input type="text" id="info_restid"></div>
+      <div class="field"><label>Avstånd (km)</label><input type="number" id="info_avstand"></div>
+    </div>
+  </div>
+
+  <div id="sections"></div>
+
+  <div class="final-card">
+    <h2>Övriga kommentarer</h2>
+    <textarea id="finalComments" placeholder="Anteckningar, observationer..."></textarea>
+  </div>
+</div>
+
+<div class="bottom-bar">
+  <button class="btn btn-secondary" onclick="printProtocol()">Skriv ut / Spara som PDF</button>
+  <button class="btn btn-primary" onclick="saveData()">Spara tillfället</button>
+  <button class="btn btn-reset" onclick="confirmReset()">Återställ</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SECTIONS = [
+  { id: 'display', name: 'Display', items: [
+    { n: 1,  name: 'Tätning och beläggning',      desc: 'Skador, vatteninträngning' },
+    { n: 2,  name: 'Lock',                          desc: 'Skador' },
+    { n: 3,  name: 'Mjukvara',                      desc: 'Versioner',
+      extras: [{ label: 'SW:', key: 'sw' }, { label: 'PCB:', key: 'pcb' }, { label: 'FW:', key: 'fw' }] },
+    { n: 4,  name: 'Uppdateringar',                desc: 'Vid behov (kontakta Envirologic)' },
+    { n: 5,  name: 'Anslutning',                   desc: 'Internetanslutning' },
+    { n: 6,  name: 'Tid och datum',                desc: 'Justera vid behov' },
+    { n: 7,  name: 'Nödstopp',                     desc: 'Fäste, funktion' },
+    { n: 8,  name: 'Strömknapp',                   desc: 'Funktion' },
+    { n: 9,  name: 'Kablar (3)',                   desc: 'Skador' },
+    { n: 10, name: 'Batteri (före 16.00 FW)',      desc: 'Byt ut', replace: true },
+  ]},
+  { id: 'slangvinda', name: 'Slangvinda', items: [
+    { n: 11, name: 'Kullager (3)',                 desc: 'Skador, spel och friktion' },
+    { n: 12, name: 'Kedja',                        desc: 'Justera vid behov' },
+    { n: 13, name: 'Slangar och kopplingar',       desc: 'Skador' },
+    { n: 14, name: 'Slangvinda',                   desc: 'Skador, frigång' },
+    { n: 15, name: 'Svivel slangvinda',            desc: 'Läckage – Byt ut', replace: true },
+    { n: 16, name: 'Vattenventil',                 desc: 'Funktion' },
+    { n: 17, name: 'Cables (2)',                   desc: 'Skador' },
+    { n: 18, name: 'Slangspridare',                desc: 'Skador, funktion, justera vid behov' },
+    { n: 19, name: 'Motor slangvinda',             desc: 'Skador, inpassning, funktion' },
+    { n: 20, name: 'Rostfri sil / filter',         desc: 'Byt ut', replace: true },
+  ]},
+  { id: 'elektronik', name: 'Elektroniklåda', items: [
+    { n: 21, name: 'Elektroniklåda',               desc: 'Vatteninträngning' },
+    { n: 22, name: 'Cortec-svamp + torkpåse',      desc: 'Byt ut', replace: true },
+    { n: 23, name: 'Kablar + genomföringar',        desc: 'Skador, passform' },
+    { n: 24, name: 'Ventilationsplugg',             desc: 'Infästning' },
+  ]},
+  { id: 'chassi', name: 'Chassi', items: [
+    { n: 25, name: 'Huv',                          desc: 'Skador' },
+    { n: 26, name: 'Batterier, kablar + kontakter',desc: 'Infästning, skador' },
+    { n: 27, name: 'Laddkontakt',                  desc: 'Slitage' },
+    { n: 28, name: 'Tornlager',                    desc: 'Slitage' },
+    { n: 29, name: 'Tornsensor + magnet',          desc: 'Infästning, skador, funktion',
+      extras: [{ label: 'Parkering:', key: 'park_torn' }] },
+    { n: 30, name: 'Växellåda framdrivning + koppling', desc: 'Läckage, slitage, funktion' },
+    { n: 31, name: 'Tornmotor',                    desc: 'Skador, funktion, slitage' },
+    { n: 32, name: 'Hjulmotor',                    desc: 'Skador, funktion' },
+    { n: 33, name: 'Jordkablar (2)',               desc: 'Skador, infästning' },
+    { n: 34, name: 'Slangar och kopplingar (1)',   desc: 'Skador' },
+    { n: 35, name: 'Svivel under torn',            desc: 'Läckage – Byt udda år', replace: true },
+    { n: 36, name: 'Eltransporthjul',              desc: 'Funktion, skador' },
+    { n: 37, name: 'Länkage',                      desc: 'Attachment, inpassning' },
+    { n: 38, name: 'Sidohjul',                     desc: 'Funktion, skador' },
+    { n: 39, name: 'Markörsensor + arm',           desc: 'Funktion, skador, infästning' },
+  ]},
+  { id: 'teleskop', name: 'Teleskop', items: [
+    { n: 40, name: 'Sexkantskruv i skyttel',      desc: 'Byt – använd fett på gängorna', replace: true },
+    { n: 41, name: 'Teleskop inre rullar (3)',     desc: 'Justera vid behov' },
+    { n: 42, name: 'Teleskop yttre rullar (4)',    desc: 'Justera vid behov' },
+    { n: 43, name: 'Kedjor (2)',                   desc: 'Justera vid behov' },
+    { n: 44, name: 'Kabelkedja, kabel + slang',   desc: 'Skador' },
+    { n: 45, name: 'Teleskop sensor + magnet',    desc: 'Infästning, skador, funktion' },
+    { n: 46, name: 'Glidplattor (2)',              desc: 'Byt ut', replace: true },
+    { n: 47, name: 'Kullager teleskop (5)',        desc: 'Slitage – byt vid behov' },
+    { n: 48, name: 'Teleskop motor',               desc: 'Skador, funktion' },
+    { n: 49, name: 'Teleskop',                     desc: 'Kontrollera ampere-förbrukning (max 5.5 A)',
+      extras: [{ label: 'Amp:', key: 'amp' }] },
+  ]},
+  { id: 'bom', name: 'Bom', items: [
+    { n: 50, name: 'Ställdon',                     desc: 'Skador, funktion' },
+    { n: 51, name: 'Leder (3)',                    desc: 'Slitage' },
+    { n: 52, name: 'Sprayskydd, torn',             desc: 'Infästning' },
+    { n: 53, name: 'Jordkablar (2)',               desc: 'Skador, infästning' },
+    { n: 54, name: 'Slangar och kopplingar (2)',   desc: 'Skador' },
+    { n: 55, name: 'Armmotor',                     desc: 'Skador, infästning' },
+    { n: 56, name: 'Armsensor',                    desc: 'Attachment, skador, funktion',
+      extras: [{ label: 'Parkering:', key: 'park_arm' }] },
+    { n: 57, name: 'Vridväxelmotormotor',          desc: 'Skador, funktion' },
+    { n: 58, name: 'Munstyckesensor',              desc: 'Funktion',
+      extras: [{ label: 'Parkering:', key: 'park_munstycke' }] },
+    { n: 59, name: 'Svivel arm',                   desc: 'Läckage – Byt ut jämna år', replace: true },
+    { n: 60, name: 'Armens växellåda',             desc: 'Läckage' },
+    { n: 61, name: 'Vridväxel',                    desc: 'Servicekit – Byt ut', replace: true },
+    { n: 62, name: 'Vattenrör',                    desc: 'Skador, infästning' },
+    { n: 63, name: 'Munstycke',                    desc: 'Slitage' },
+  ]},
+  { id: 'provkorning', name: 'Provkörning', items: [
+    { n: 64, name: 'Trycksensor',                  desc: 'Läckage, mätning' },
+    { n: 65, name: 'Joystick',                     desc: 'Funktion' },
+    { n: 66, name: 'Laddning',                     desc: 'Skador, funktion' },
+    { n: 67, name: 'Slutprov av alla funktioner från display', desc: '' },
+  ]}
+];
+
+let state = { info: {}, items: {}, finalComments: '' };
+
+function getState(n) {
+  if (!state.items[n]) state.items[n] = { checked: false, comment: '', extras: {} };
+  return state.items[n];
+}
+
+function buildSections() {
+  const container = document.getElementById('sections');
+  SECTIONS.forEach(section => {
+    const div = document.createElement('div');
+    div.className = 'section';
+    div.id = 'sec_' + section.id;
+    const checked = section.items.filter(i => getState(i.n).checked).length;
+    div.innerHTML = `
+      <div class="section-header" onclick="toggleSection('${section.id}')">
+        <h2>${section.name}</h2>
+        <span class="section-badge" id="badge_${section.id}">${checked}/${section.items.length}</span>
+        <span class="section-toggle">▾</span>
+      </div>
+      <div class="section-body">${section.items.map(buildItem).join('')}</div>`;
+    container.appendChild(div);
+  });
+}
+
+function buildItem(item) {
+  const s = getState(item.n);
+  let extrasHtml = '';
+  if (item.extras) {
+    extrasHtml = `<div class="item-extras">` +
+      item.extras.map(e => `<div class="extra-field"><label>${e.label}</label>
+        <input type="text" id="extra_${item.n}_${e.key}" value="${s.extras[e.key]||''}"
+          oninput="saveExtra(${item.n},'${e.key}',this.value)" onclick="event.stopPropagation()"></div>`).join('') +
+      `</div>`;
+  }
+  const commentDisplay = s.comment ? 'block' : 'none';
+  return `
+    <div class="check-item ${s.checked?'checked':''}" id="item_${item.n}">
+      <div class="item-main" onclick="toggleItem(${item.n})">
+        <div class="item-num">${item.n}</div>
+        <div class="item-content">
+          <div class="item-name">${item.name}</div>
+          ${item.desc?`<div class="item-desc${item.replace?' replace':''}">${item.desc}</div>`:''}
+        </div>
+        <div class="item-checkbox"></div>
+      </div>
+      ${extrasHtml}
+      <div class="comment-toggle">
+        <button id="commentBtn_${item.n}" onclick="toggleComment(${item.n})">
+          ${s.comment?'− Dölj kommentar':'+ Lägg till kommentar'}</button>
+      </div>
+      <div class="comment-area" id="commentArea_${item.n}" style="display:${commentDisplay}">
+        <textarea placeholder="Kommentar..." id="comment_${item.n}"
+          oninput="saveComment(${item.n},this.value)">${s.comment||''}</textarea>
+      </div>
+    </div>`;
+}
+
+function toggleSection(id) {
+  document.getElementById('sec_' + id).classList.toggle('collapsed');
+}
+
+function toggleItem(n) {
+  const s = getState(n);
+  s.checked = !s.checked;
+  const el = document.getElementById('item_' + n);
+  el.classList.toggle('checked', s.checked);
+  updateProgress();
+  updateBadge(n);
+  autosave();
+}
+
+function toggleComment(n) {
+  const area = document.getElementById('commentArea_' + n);
+  const btn = document.getElementById('commentBtn_' + n);
+  const visible = area.style.display !== 'none';
+  area.style.display = visible ? 'none' : 'block';
+  btn.textContent = visible ? '+ Lägg till kommentar' : '− Dölj kommentar';
+  if (!visible) setTimeout(() => document.getElementById('comment_' + n).focus(), 50);
+}
+
+function saveComment(n, val) {
+  getState(n).comment = val;
+  document.getElementById('commentBtn_' + n).textContent = val ? '− Dölj kommentar' : '+ Lägg till kommentar';
+  autosave();
+}
+
+function saveExtra(n, key, val) { getState(n).extras[key] = val; autosave(); }
+
+function updateBadge(n) {
+  SECTIONS.forEach(section => {
+    if (section.items.find(i => i.n === n)) {
+      const checked = section.items.filter(i => getState(i.n).checked).length;
+      const badge = document.getElementById('badge_' + section.id);
+      if (badge) badge.textContent = `${checked}/${section.items.length}`;
+    }
+  });
+}
+
+function updateProgress() {
+  const checked = Object.values(state.items).filter(s => s.checked).length;
+  const pct = Math.round((checked / 67) * 100);
+  document.getElementById('progressBar').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${checked} / 67 kontrollerade`;
+}
+
+function updateAllBadges() {
+  SECTIONS.forEach(section => {
+    const checked = section.items.filter(i => getState(i.n).checked).length;
+    const badge = document.getElementById('badge_' + section.id);
+    if (badge) badge.textContent = `${checked}/${section.items.length}`;
+  });
+}
+
+function bindInfoFields() {
+  ['kund','utfort','serie','datum','timmar','arbetstid','restid','avstand'].forEach(k => {
+    document.getElementById('info_' + k).addEventListener('input', function() {
+      state.info[k] = this.value; autosave();
+    });
+  });
+  document.getElementById('finalComments').addEventListener('input', function() {
+    state.finalComments = this.value; autosave();
+  });
+}
+
+let saveTimer;
+function autosave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem('evo_service_v1', JSON.stringify(state)); } catch(e) {}
+  }, 800);
+}
+
+function collectState() {
+  ['kund','utfort','serie','datum','timmar','arbetstid','restid','avstand'].forEach(k => {
+    const el = document.getElementById('info_' + k);
+    if (el) state.info[k] = el.value;
+  });
+  state.finalComments = document.getElementById('finalComments').value;
+}
+
+function saveData() {
+  collectState();
+  try {
+    localStorage.setItem('evo_service_v1', JSON.stringify(state));
+    showToast('Utkast sparat!');
+  } catch(e) { showToast('Kunde inte spara'); }
+}
+
+function loadData() {
+  try {
+    const raw = localStorage.getItem('evo_service_v1');
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    state.info = saved.info || {};
+    state.finalComments = saved.finalComments || '';
+    if (saved.items) Object.keys(saved.items).forEach(n => { state.items[n] = saved.items[n]; });
+  } catch(e) {}
+}
+
+function restoreInfoFields() {
+  Object.keys(state.info).forEach(k => {
+    const el = document.getElementById('info_' + k);
+    if (el) el.value = state.info[k] || '';
+  });
+  const fc = document.getElementById('finalComments');
+  if (fc) fc.value = state.finalComments || '';
+}
+
+function confirmReset() {
+  if (confirm('Återställ hela protokollet? All data raderas.')) {
+    state = { info: {}, items: {}, finalComments: '' };
+    localStorage.removeItem('evo_service_v1');
+    document.getElementById('sections').innerHTML = '';
+    buildSections();
+    ['kund','utfort','serie','datum','timmar','arbetstid','restid','avstand'].forEach(k => {
+      const el = document.getElementById('info_' + k);
+      if (el) el.value = '';
+    });
+    document.getElementById('finalComments').value = '';
+    setDefaultDate();
+    updateProgress();
+    showToast('Protokollet återställt');
+  }
+}
+
+function buildProtocolRows() {
+  let rows = '';
+  SECTIONS.forEach(section => {
+    rows += `<tr class="sec-header"><td colspan="5"><strong>${section.name}</strong></td></tr>`;
+    section.items.forEach(item => {
+      const s = getState(item.n);
+      let kontrollera = item.desc || '';
+      if (item.extras && s.extras) {
+        const vals = item.extras.map(e => `${e.label} <b>${s.extras[e.key]||''}</b>`).join('&nbsp;&nbsp;');
+        if (vals) kontrollera += (kontrollera ? '<br>' : '') + vals;
+      }
+      rows += `<tr class="${s.checked?'row-checked':''}">
+        <td class="cell-num">${item.n}</td>
+        <td class="cell-name">${item.name}</td>
+        <td class="cell-check">${kontrollera}</td>
+        <td class="cell-tick">${s.checked?'✓':''}</td>
+        <td class="cell-comment">${s.comment||''}</td></tr>`;
+    });
+  });
+  return rows;
+}
+
+function buildProtocolElement() {
+  const i = state.info;
+  const datumFormatted = i.datum ? new Date(i.datum).toLocaleDateString('sv-SE') : '';
+  const rows = buildProtocolRows();
+  const div = document.createElement('div');
+  div.style.cssText = 'font-family:Arial,sans-serif;font-size:9pt;color:#111;width:210mm;padding:12mm;background:white;';
+  div.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:5mm;">
+      <div style="font-size:8pt;color:#555;font-style:italic;">${datumFormatted}</div>
+      <div style="font-size:20pt;font-weight:700;color:#DA2F27;">Envirologic</div>
+    </div>
+    <h1 style="text-align:center;font-size:17pt;font-weight:700;color:#DA2F27;margin-bottom:5mm;">Serviceprotokoll EVO Cleaner</h1>
+    <table style="width:100%;border-collapse:collapse;margin-bottom:3mm;font-size:9pt;">
+      <tr>
+        <td style="border:1px solid #bbb;padding:3px 6px;width:25%;color:#555;">Kund:</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;width:25%;font-weight:600;color:#111;">${i.kund||''}</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;width:25%;color:#555;">Utfört av:</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;width:25%;font-weight:600;color:#111;">${i.utfort||''}</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #bbb;padding:3px 6px;color:#555;">Serienummer:</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;font-weight:600;color:#111;">${i.serie||''}</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;color:#555;">Arbetstid:</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;font-weight:600;color:#111;">${i.arbetstid||''}</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #bbb;padding:3px 6px;color:#555;">Aktiva timmar:</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;font-weight:600;color:#111;">${i.timmar||''}</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;color:#555;">Restid:</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;font-weight:600;color:#111;">${i.restid||''}</td>
+      </tr>
+      <tr>
+        <td style="border:1px solid #bbb;padding:3px 6px;color:#555;">Datum:</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;font-weight:600;color:#111;">${datumFormatted}</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;color:#555;">Avstånd (km):</td>
+        <td style="border:1px solid #bbb;padding:3px 6px;font-weight:600;color:#111;">${i.avstand||''}</td>
+      </tr>
+    </table>
+    <p style="font-size:8pt;color:#555;margin-bottom:4mm;">Servicekit artikelnummer 1209210, Serviceinstruktion E005</p>
+    <table id="mainTable" style="width:100%;border-collapse:collapse;font-size:8pt;">
+      <thead><tr>
+        <th style="background:#DA2F27;color:white;padding:4px 5px;text-align:left;width:22px;">#</th>
+        <th style="background:#DA2F27;color:white;padding:4px 5px;text-align:left;width:28%;">Område</th>
+        <th style="background:#DA2F27;color:white;padding:4px 5px;text-align:left;width:30%;">Kontrollera</th>
+        <th style="background:#DA2F27;color:white;padding:4px 5px;text-align:center;width:20px;">✓</th>
+        <th style="background:#DA2F27;color:white;padding:4px 5px;text-align:left;">Kommentar</th>
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div style="margin-top:5mm;border:1px solid #ccc;padding:5px 7px;min-height:18mm;font-size:8.5pt;">
+      <strong style="display:block;margin-bottom:2mm;">Övriga kommentarer:</strong>${state.finalComments||''}
+    </div>
+    <div style="margin-top:5mm;display:flex;justify-content:space-between;font-size:7.5pt;color:#777;border-top:1px solid #ddd;padding-top:3mm;">
+      <span>Norra Depågatan 2, 754 54 Uppsala, Sweden</span>
+      <span>+46 18 39 82 30 | support@envirologic.se</span>
+    </div>`;
+
+  div.querySelector('#mainTable tbody').querySelectorAll('tr').forEach((tr, idx) => {
+    const isSec = tr.querySelector('td') && tr.querySelector('td').getAttribute('colspan') === '5';
+    if (isSec) {
+      tr.querySelectorAll('td').forEach(td => {
+        td.style.cssText = 'border:1px solid #ccc;padding:4px 6px;background:#f0f0f0;font-weight:700;font-size:9pt;border-top:2px solid #DA2F27;';
+      });
+    } else {
+      const isChecked = tr.classList.contains('row-checked');
+      const bg = isChecked ? '#fff0f0' : (idx % 2 === 0 ? '#ffffff' : '#fafafa');
+      tr.querySelectorAll('td').forEach((td, ci) => {
+        td.style.cssText = `border:1px solid #ccc;padding:3px 5px;vertical-align:top;background:${bg};color:#111;`;
+        if (ci === 0) td.style.cssText += 'text-align:center;color:#555;width:22px;';
+        if (ci === 1) td.style.cssText += 'font-weight:600;width:28%;';
+        if (ci === 2) td.style.cssText += 'width:30%;';
+        if (ci === 3) td.style.cssText += 'text-align:center;color:#DA2F27;font-weight:700;font-size:12pt;width:20px;';
+      });
+    }
+  });
+  return div;
+}
+
+function printProtocol() {
+  collectState();
+  const el = buildProtocolElement();
+  const html = `<!DOCTYPE html><html lang="sv"><head><meta charset="UTF-8"><title>Serviceprotokoll EVO Cleaner</title>
+  <style>*{box-sizing:border-box;margin:0;padding:0;}body{background:white;}</style>
+  </head><body>${el.outerHTML}<script>window.onload=function(){window.print();}<\/script></body></html>`;
+  const win = window.open('', '_blank');
+  win.document.write(html);
+  win.document.close();
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function setDefaultDate() {
+  const el = document.getElementById('info_datum');
+  if (el && !el.value) {
+    const today = new Date().toISOString().split('T')[0];
+    el.value = today;
+    state.info.datum = today;
+  }
+}
+
+// Register Service Worker
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js', { scope: './' }).then(reg => reg.update()).catch(() => {});
+}
+
+// Init
+loadData();
+buildSections();
+restoreInfoFields();
+setDefaultDate();
+bindInfoFields();
+updateProgress();
+updateAllBadges();
+</script>
+</body>
+</html>
